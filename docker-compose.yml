@@ -24,6 +24,7 @@ services:
       - ./certbot/renew-loop.sh:/renew-loop.sh:ro
       - ./certbot/healthcheck.sh:/healthcheck.sh:ro
       - ./letsencrypt:/etc/letsencrypt
+      - ./certbot/lib:/var/lib/letsencrypt
     entrypoint: /bin/sh
     command: /renew-loop.sh
     restart: unless-stopped
