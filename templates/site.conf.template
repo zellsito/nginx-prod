@@ -13,7 +13,9 @@ server {
     include /etc/nginx/ssl.conf;
 
     location / {
-        proxy_pass http://{{BACKEND}};
+        resolver 127.0.0.11 valid=10s;
+        set $upstream http://{{BACKEND}};
+        proxy_pass $upstream;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
