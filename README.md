@@ -70,7 +70,7 @@ The script automatically:
 | `scripts/start.sh` | Start all services |
 | `scripts/stop.sh` | Stop all services |
 | `scripts/reload.sh` | Reload nginx configuration |
-| `scripts/renew.sh` | Force certificate renewal + reload |
+| `scripts/renew.sh` | Renew certificates if due + reload nginx (use `--force` to force renewal) |
 | `scripts/add-domain.sh` | Add a new domain |
 | `scripts/logs.sh` | View container logs (`logs.sh nginx`, `logs.sh certbot`, or just `logs.sh`) |
 | `scripts/status.sh` | View container status |
@@ -80,17 +80,18 @@ The script automatically:
 ```
 Internet ──── nginx (80/443) ──── proxy_pass ──── backend containers
                    │
-                   │ depends_on (healthy)
+                   │ (ro)
+                   ▼
+           /etc/letsencrypt (shared volume)
+                   ▲
+                   │ (rw)
                    │
                certbot ──── DNS-01 challenge ──── Cloudflare API
-                   │
-           /etc/letsencrypt (shared volume)
 ```
 
-1. **certbot** starts first, reads `certbot/domains.conf`, and requests certificates via DNS-01 challenge using the Cloudflare API.
-2. Docker healthcheck verifies all certificates exist before nginx starts.
-3. **nginx** starts with SSL termination and proxies traffic to backend containers.
-4. certbot renews certificates every 12h. nginx reloads every 6h to pick up renewed certs.
+1. **nginx** starts immediately with SSL termination using existing certificates in `/etc/letsencrypt` and proxies traffic to backend containers (never blocked by certbot).
+2. **certbot** runs independently, reads `certbot/domains.conf`, and issues/maintains certificates via DNS-01 challenge using the Cloudflare API (its Docker healthcheck reports whether all configured certs exist).
+3. certbot renews certificates every 12h; nginx reloads every 6h to pick up renewed certs.
 
 ## Project structure
 
