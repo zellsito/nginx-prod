@@ -12,9 +12,6 @@ services:
       - "0.0.0.0:80:80"
       - "0.0.0.0:443:443"
     restart: always
-    depends_on:
-      certbot:
-        condition: service_healthy
     networks:
       - web_net
 
