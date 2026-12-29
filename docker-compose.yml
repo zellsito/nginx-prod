@@ -7,9 +7,10 @@ services:
       - ./nginx/conf.d:/etc/nginx/conf.d:ro
       - ./nginx/ssl.conf:/etc/nginx/ssl.conf:ro
       - ./letsencrypt:/etc/letsencrypt:ro
+    # Solo IPv4; quitar 0.0.0.0 para habilitar IPv6
     ports:
-      - "80:80"
-      - "443:443"
+      - "0.0.0.0:80:80"
+      - "0.0.0.0:443:443"
     restart: always
     depends_on:
       certbot:
