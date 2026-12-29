@@ -19,6 +19,8 @@ DOMAIN="$1"
 BACKEND="$2"
 
 # --- Determinar root domain y cert name ---
+SLD_CCTLD_REGEX='(com|net|org|gob|edu|gov|tur|int|mil|co|ac|nom)\.[a-z]{2}'
+
 get_root_domain() {
   local dom="$1"
   dom="${dom%.}" # Eliminar punto final si existe
@@ -31,7 +33,7 @@ get_root_domain() {
   fi
   
   # Si termina en ccTLD de dos niveles (ej: .com.ar, .co.uk, .com.br, .org.es)
-  if [[ "$dom" =~ \.([a-z0-9\-]{2,3})\.([a-z]{2})$ ]]; then
+  if [[ "$dom" =~ \.${SLD_CCTLD_REGEX}$ ]]; then
     local suffix="${BASH_REMATCH[0]}"
     local prefix="${dom%$suffix}"
     local main="${prefix##*.}"
@@ -52,6 +54,12 @@ else
   ROOT_DOMAIN=$(get_root_domain "$DOMAIN")
 fi
 
+# Validar que ROOT_DOMAIN no sea un TLD pelado (ej: ar, com.ar)
+if [[ "$ROOT_DOMAIN" != *.* ]] || [[ "$ROOT_DOMAIN" =~ ^${SLD_CCTLD_REGEX}$ ]]; then
+  echo "ERROR: '$ROOT_DOMAIN' es un TLD inválido y no se puede emitir un certificado para él." >&2
+  exit 1
+fi
+
 CERT_NAME="$ROOT_DOMAIN"
 WILDCARD_ENTRY="*.${ROOT_DOMAIN},${ROOT_DOMAIN}"
 
@@ -62,7 +70,8 @@ echo "Wildcard:   $WILDCARD_ENTRY"
 echo ""
 
 # --- 1. Agregar wildcard a domains.conf si no existe ---
-if grep -q "^\*\.${ROOT_DOMAIN}" "$DOMAINS_CONF" 2>/dev/null; then
+ESCAPED_ROOT="${ROOT_DOMAIN//./\\.}"
+if grep -Eq "^\*\.${ESCAPED_ROOT}(,|$)" "$DOMAINS_CONF" 2>/dev/null; then
   echo "[domains.conf] Wildcard *.${ROOT_DOMAIN} ya existe, no se agrega."
 else
   echo "$WILDCARD_ENTRY" >> "$DOMAINS_CONF"
